@@ -2,6 +2,7 @@ package com.stayhub.auth.service;
 
 import com.stayhub.auth.dto.LoginRequestDto;
 import com.stayhub.auth.dto.LoginResponseDto;
+import com.stayhub.security.JwtService;
 import com.stayhub.user.entity.User;
 import com.stayhub.user.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,10 +13,12 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     public LoginResponseDto login(LoginRequestDto request){
@@ -27,6 +30,8 @@ public class AuthService {
             throw new RuntimeException("Invalid Password");
         }
 
-        return new LoginResponseDto("Login Successful");
+        String token = jwtService.generateToken(user);
+
+        return new LoginResponseDto(token);
     }
 }
