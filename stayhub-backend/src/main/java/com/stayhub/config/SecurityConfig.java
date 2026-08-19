@@ -3,6 +3,8 @@ package com.stayhub.config;
 import com.stayhub.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -27,11 +29,44 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+
                         .requestMatchers(
-                                "/api/users/register",
-                                "/api/auth/login"
-                        ).permitAll()
+                                "/api/auth/login",
+                                "/api/users/register").permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/api/properties/**").permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/api/properties/*/room-types").permitAll()
+
+                        .requestMatchers(HttpMethod.POST, "/api/properties/**").hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.PUT, "/api/properties/**").hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.DELETE, "/api/properties/**").hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.POST, "/api/properties/*/room-types").hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.PUT, "/api/room-types/**").hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.DELETE, "/api/room-types/**").hasRole("OWNER")
+
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
+                )
+                .exceptionHandling(exception -> exception
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+
+                            response.setStatus(HttpStatus.FORBIDDEN.value());
+                            response.setContentType("application/json");
+
+                            response.getWriter().write("""
+                    {
+                        "status": 403,
+                        "message": "You are not authorized to perform this action"
+                    }
+                    """);
+                        })
                 )
                 .addFilterBefore(
                         jwtAuthenticationFilter,

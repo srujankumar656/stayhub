@@ -44,7 +44,15 @@ public class PropertyController {
     @DeleteMapping("/{propertyId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteProperty(@PathVariable Long propertyId) {
+
         propertyService.deleteProperty(propertyId);
     }
 
+    @GetMapping("/search")
+    public List<PropertySummaryResponseDto> searchProperties(
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String state) {
+
+        return propertyService.searchProperties(city, state);
+    }
 }

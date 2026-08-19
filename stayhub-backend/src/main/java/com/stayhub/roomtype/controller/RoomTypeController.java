@@ -1,7 +1,7 @@
 package com.stayhub.roomtype.controller;
 
 import com.stayhub.roomtype.dto.CreateRoomTypeRequestDto;
-import com.stayhub.roomtype.dto.RoomTypeResponseDto;;
+import com.stayhub.roomtype.dto.RoomTypeResponseDto;
 import com.stayhub.roomtype.service.RoomTypeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

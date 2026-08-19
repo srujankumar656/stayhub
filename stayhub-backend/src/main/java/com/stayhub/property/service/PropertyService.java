@@ -1,13 +1,19 @@
 package com.stayhub.property.service;
 
+import com.stayhub.exception.BadRequestException;
+import com.stayhub.exception.ResourceNotFoundException;
 import com.stayhub.property.dto.CreatePropertyRequestDto;
 import com.stayhub.property.dto.PropertyDetailsResponseDto;
 import com.stayhub.property.dto.PropertyResponseDto;
 import com.stayhub.property.dto.PropertySummaryResponseDto;
 import com.stayhub.property.entity.Property;
 import com.stayhub.property.enums.PropertyStatus;
+import com.stayhub.property.image.entity.PropertyImage;
+import com.stayhub.property.image.repository.PropertyImageRepository;
+import com.stayhub.property.mapper.PropertyMapper;
 import com.stayhub.property.repository.PropertyRepository;
-import com.stayhub.roomtype.dto.RoomTypeResponseDto;
+import com.stayhub.property.specification.PropertySpecification;
+import org.springframework.data.jpa.domain.Specification;
 import com.stayhub.roomtype.entity.RoomType;
 import com.stayhub.roomtype.repository.RoomTypeRepository;
 import com.stayhub.user.entity.User;
@@ -24,22 +30,27 @@ public class PropertyService {
     private final PropertyRepository propertyRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final UserRepository userRepository;
+    private final PropertyMapper propertyMapper;
+    private final PropertyImageRepository propertyImageRepository;
 
-    public PropertyService(PropertyRepository propertyRepository, RoomTypeRepository roomTypeRepository, UserRepository userRepository) {
+    public PropertyService(PropertyRepository propertyRepository, RoomTypeRepository roomTypeRepository,
+                           UserRepository userRepository, PropertyMapper propertyMapper,
+                           PropertyImageRepository propertyImageRepository) {
         this.propertyRepository = propertyRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.userRepository = userRepository;
+        this.propertyMapper = propertyMapper;
+        this.propertyImageRepository = propertyImageRepository;
     }
 
     private User getCurrentLoggedInUser() {
 
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         String email = authentication.getName();
 
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 
     public PropertyResponseDto createProperty(CreatePropertyRequestDto request){
@@ -79,41 +90,21 @@ public class PropertyService {
     public PropertyDetailsResponseDto getPropertyById(Long propertyId) {
 
         Property property = propertyRepository.findById(propertyId)
-                .orElseThrow(() -> new RuntimeException("Property not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Property not found"));
 
-        List<RoomType> roomTypes = roomTypeRepository.findByPropertyId(propertyId);
+        List<RoomType> roomTypes =
+                roomTypeRepository.findByPropertyId(propertyId);
 
-        List<RoomTypeResponseDto> roomTypeResponses = roomTypes.stream()
-                .map(roomType -> RoomTypeResponseDto.builder()
-                        .id(roomType.getId())
-                        .sharingType(roomType.getSharingType())
-                        .roomCategory(roomType.getRoomCategory())
-                        .rent(roomType.getRent())
-                        .totalBeds(roomType.getTotalBeds())
-                        .availableBeds(roomType.getAvailableBeds())
-                        .build())
-                .toList();
+        List<PropertyImage> images =
+                propertyImageRepository.findByPropertyId(propertyId);
 
-        return PropertyDetailsResponseDto.builder()
-                .id(property.getId())
-                .propertyName(property.getPropertyName())
-                .description(property.getDescription())
-                .address(property.getAddress())
-                .city(property.getCity())
-                .state(property.getState())
-                .pincode(property.getPincode())
-                .wifi(property.getWifi())
-                .food(property.getFood())
-                .washingMachine(property.getWashingMachine())
-                .tv(property.getTv())
-                .locker(property.getLocker())
-                .parking(property.getParking())
-                .security(property.getSecurity())
-                .water24Hours(property.getWater24Hours())
-                .status(property.getStatus())
-                .roomTypes(roomTypeResponses)
-                .build();
+        return propertyMapper.toDetailsResponseDto(
+                property,
+                roomTypes,
+                images
+        );
     }
+
 
     public List<PropertySummaryResponseDto> getAllProperties(){
 
@@ -131,10 +122,17 @@ public class PropertyService {
     }
 
 
-    public PropertyResponseDto updateProperty(Long propertyId, CreatePropertyRequestDto request){
 
-       Property property = propertyRepository.findById(propertyId)
-               .orElseThrow( ()->new RuntimeException("Property not Found"));
+    public PropertyResponseDto updateProperty(Long propertyId, CreatePropertyRequestDto request) {
+
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Property not found"));
+
+        User currentUser = getCurrentLoggedInUser();
+
+        if (!property.getOwner().getId().equals(currentUser.getId())) {
+            throw new BadRequestException("You are not allowed to modify this property");
+        }
 
         property.setPropertyName(request.getPropertyName());
         property.setDescription(request.getDescription());
@@ -161,16 +159,50 @@ public class PropertyService {
                 .state(updatedProperty.getState())
                 .status(updatedProperty.getStatus())
                 .build();
-
     }
 
     public void deleteProperty(Long propertyId) {
 
         Property property = propertyRepository.findById(propertyId)
-                .orElseThrow(() -> new RuntimeException("Property not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Property not found"));
+
+        User currentUser = getCurrentLoggedInUser();
+
+        if (!property.getOwner().getId().equals(currentUser.getId())) {
+            throw new BadRequestException("You are not allowed to delete this property");
+        }
 
         propertyRepository.delete(property);
     }
 
+
+    public List<PropertySummaryResponseDto> searchProperties(
+            String city,
+            String state) {
+
+        Specification<Property> specification =
+                Specification.where(
+                        PropertySpecification.hasStatus(PropertyStatus.APPROVED)
+                );
+
+        specification = specification.and(
+                PropertySpecification.hasCity(city)
+        );
+
+        specification = specification.and(
+                PropertySpecification.hasState(state)
+        );
+
+        return propertyRepository.findAll(specification)
+                .stream()
+                .map(property -> PropertySummaryResponseDto.builder()
+                        .id(property.getId())
+                        .propertyName(property.getPropertyName())
+                        .city(property.getCity())
+                        .state(property.getState())
+                        .status(property.getStatus())
+                        .build())
+                .toList();
+    }
 
 }

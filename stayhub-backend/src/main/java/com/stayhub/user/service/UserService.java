@@ -1,8 +1,10 @@
 package com.stayhub.user.service;
 
+import com.stayhub.exception.BadRequestException;
 import com.stayhub.user.dto.RegisterUserRequestDto;
 import com.stayhub.user.dto.UserResponseDto;
 import com.stayhub.user.entity.User;
+import com.stayhub.user.enums.Role;
 import com.stayhub.user.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,7 +24,7 @@ public class UserService {
     public UserResponseDto registerUser(RegisterUserRequestDto request){
 
         if (userRepository.findByEmail(request.getEmail()).isPresent()){
-            throw new RuntimeException("Email is already exists");
+            throw new BadRequestException("Email already exists");
         }
 
         User user = User.builder()
@@ -30,6 +32,7 @@ public class UserService {
                 .lastName(request.getLastName())
                 .email(request.getEmail())
                 .phone(request.getPhone())
+                .role(Role.TENANT)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .build();
 

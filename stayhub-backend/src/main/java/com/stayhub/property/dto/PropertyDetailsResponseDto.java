@@ -1,6 +1,7 @@
 package com.stayhub.property.dto;
 
 import com.stayhub.property.enums.PropertyStatus;
+import com.stayhub.property.image.dto.PropertyImageResponseDto;
 import com.stayhub.roomtype.dto.RoomTypeResponseDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -37,4 +38,5 @@ public class PropertyDetailsResponseDto {
 
     private List<RoomTypeResponseDto> roomTypes;
 
+    private List<PropertyImageResponseDto> images;
 }
