@@ -1,6 +1,8 @@
 package com.stayhub.property.entity;
 
 import com.stayhub.property.enums.PropertyStatus;
+import com.stayhub.roomtype.entity.RoomType;
+import java.util.List;
 import com.stayhub.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -51,6 +53,9 @@ public class Property {
     private Boolean security;
 
     private Boolean water24Hours;
+
+    @OneToMany(mappedBy = "property", cascade = CascadeType.ALL)
+    private List<RoomType> roomTypes;
 
     @ManyToOne
     @JoinColumn(name = "owner_id")
