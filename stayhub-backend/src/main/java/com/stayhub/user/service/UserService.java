@@ -21,10 +21,14 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public UserResponseDto registerUser(RegisterUserRequestDto request){
+    public UserResponseDto registerUser(RegisterUserRequestDto request) {
 
-        if (userRepository.findByEmail(request.getEmail()).isPresent()){
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new BadRequestException("Email already exists");
+        }
+
+        if (userRepository.findByPhone(request.getPhone()).isPresent()) {
+            throw new BadRequestException("Phone number already exists");
         }
 
         User user = User.builder()
@@ -46,5 +50,4 @@ public class UserService {
                 savedUser.getPhone()
         );
     }
-
 }

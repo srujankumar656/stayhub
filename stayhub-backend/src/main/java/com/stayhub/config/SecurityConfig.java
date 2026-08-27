@@ -22,7 +22,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        System.out.println("SecurityConfig Loaded");
+       /* System.out.println("SecurityConfig Loaded");*/
 
         http
                 .csrf(csrf -> csrf.disable())
@@ -50,22 +50,46 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.DELETE, "/api/room-types/**").hasRole("OWNER")
 
+                        .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("TENANT")
+
+                        .requestMatchers(HttpMethod.GET, "/api/bookings/owner/pending").hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/confirm").hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reject").hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/cancel").hasRole("TENANT")
+
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exception -> exception
+
+                        .authenticationEntryPoint((request, response, authException) -> {
+
+                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                            response.setContentType("application/json");
+
+                            response.getWriter().write("""
+            {
+                "status": 401,
+                "message": "Authentication is required"
+            }
+            """);
+                        })
+
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
 
                             response.setStatus(HttpStatus.FORBIDDEN.value());
                             response.setContentType("application/json");
 
                             response.getWriter().write("""
-                    {
-                        "status": 403,
-                        "message": "You are not authorized to perform this action"
-                    }
-                    """);
+            {
+                "status": 403,
+                "message": "You are not authorized to perform this action"
+            }
+            """);
                         })
                 )
                 .addFilterBefore(
